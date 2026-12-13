@@ -139,6 +139,16 @@ function check(cond, msg) {
   check((await page.textContent('#settings-root')).includes('44.'), 'settings shows body water ≈ 44.x L');
   await noHScroll('settings');
   await shot('08-settings');
+  // Appearance: color + font apply at once and persist
+  await page.tap('.choice-grid[aria-label="Color"] >> text=Violet');
+  await page.tap('.choice-grid[aria-label="Font"] >> text=Rounded');
+  const themed = await page.evaluate(() => [document.documentElement.dataset.accent, document.documentElement.dataset.font, getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()]);
+  check(themed[0] === 'violet' && themed[1] === 'rounded' && themed[2] === '#6a4ce2', `appearance applies immediately (${themed.join(', ')})`);
+  await page.reload();
+  await page.waitForSelector('#view-log:not([hidden])');
+  check(await page.evaluate(() => document.documentElement.dataset.accent === 'violet' && document.documentElement.dataset.font === 'rounded'), 'appearance survives reload');
+  await page.tap('#tabbar >> text=Settings');
+  await page.waitForSelector('#settings-root .settings-section');
   const before = await page.evaluate(() => new Promise((r) => { const q = indexedDB.open('drink-log'); q.onsuccess = () => { const g = q.result.transaction('drinks').objectStore('drinks').getAll(); g.onsuccess = () => r(g.result.sort((a, b) => a.id.localeCompare(b.id))); }; }));
   const [download] = await Promise.all([page.waitForEvent('download'), page.tap('text=Export JSON')]);
   const exportPath = await download.path();
@@ -156,6 +166,8 @@ function check(cond, msg) {
   const after = await page.evaluate(() => new Promise((r) => { const q = indexedDB.open('drink-log'); q.onsuccess = () => { const g = q.result.transaction('drinks').objectStore('drinks').getAll(); g.onsuccess = () => r(g.result.sort((a, b) => a.id.localeCompare(b.id))); }; }));
   check(JSON.stringify(after) === JSON.stringify(before), 'export → delete all → import restores the same log');
   check((await page.$$('#today-list li')).length === 3, 'restored drinks show on the log screen');
+  check(await page.evaluate(() => document.documentElement.dataset.accent === 'violet'), 'import restores appearance');
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('drinklog.settings')); s.appearance = { accent: 'blue', font: 'modern' }; localStorage.setItem('drinklog.settings', JSON.stringify(s)); });
 
   // Offline
   await page.evaluate(() => navigator.serviceWorker.ready);

@@ -16,6 +16,7 @@ js/app.js             UI
 sw.js                 Service worker: precaches the app so it opens offline
 manifest.json         PWA manifest (standalone, icons, theme color)
 icons/                icon.svg source + rendered PNGs (192, 512, maskable 512, apple-touch 180)
+fonts/                Nunito (rounded font fallback for non-Apple devices) + its OFL license
 tests/calc.test.js    Unit tests for js/calc.js (node --test)
 tests/e2e.smoke.cjs   Browser check of the acceptance list (Playwright, iPhone emulation)
 tools/render-icons.cjs  Re-renders the PNG icons from icons/icon.svg
@@ -83,6 +84,7 @@ Volumes are always stored in mL and weights and heights in kg and cm; the units 
 - **Calendar:** days before the first day of tracking (first-run date or earliest logged drink) are shown as untracked, not green, so a new user's past is not counted as drink-free. Drinking days use five blue steps: ≤1, ≤2, ≤4, ≤6 and more than 6 standard drinks. Each cell also shows its number (or ✓), so colour is never the only cue. Tapping a day lists its entries for editing and has "Add a drink to this day" for backfilling.
 - **Today's count** on the Log screen uses the same 4:00 am boundary as the calendar.
 - **Curve:** the solid line is the estimate so far and the dashed line is the projection. Dots on the baseline mark drinks. Touch and drag for time and value.
+- **Appearance (Settings):** three colors (Blue, Violet, Rose) and three fonts (Modern = system font; Rounded = SF Pro Rounded on Apple devices, bundled Nunito elsewhere; Classic = serif headings and numbers). The color drives buttons, the curve and the calendar's drinking-day shades. Green and teal are not offered because green means a drink-free day. Light and dark follow the phone. The choice is stored in Settings, so it is included in exports, and an inline script in `index.html` applies it before first paint.
 - **Profile validation:** age 15–120, weight 25–350 kg, height 100–250 cm.
 
 ## Open items (from the brief)

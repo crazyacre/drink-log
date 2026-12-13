@@ -26,6 +26,12 @@ export function defaultAbv() {
   return { beer: 5, wine: 12, spirits: 40, cocktail: 40, other: null };
 }
 
+export const ACCENTS = ['blue', 'violet', 'rose'];
+export const FONTS = ['modern', 'rounded', 'classic'];
+export function defaultAppearance() {
+  return { accent: 'blue', font: 'modern' };
+}
+
 export function defaultSettings() {
   return {
     absorption_min: DEFAULT_ABSORPTION_MIN,
@@ -33,6 +39,7 @@ export function defaultSettings() {
     presets: defaultPresets(),
     default_abv: defaultAbv(),
     tracking_start: null, // 'YYYY-MM-DD', first day shown as tracked on the calendar
+    appearance: defaultAppearance(),
   };
 }
 
@@ -62,6 +69,7 @@ export function loadSettings() {
     ...d,
     ...s,
     default_abv: { ...d.default_abv, ...(s.default_abv || {}) },
+    appearance: { ...d.appearance, ...(s.appearance || {}) },
     presets: Array.isArray(s.presets) ? s.presets : d.presets,
   };
 }

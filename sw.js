@@ -1,6 +1,6 @@
 // Service worker: precache the app shell so it opens offline.
 // Bump VERSION whenever you deploy changed files.
-const VERSION = 'v1.1.0';
+const VERSION = 'v1.2.0';
 const CACHE = `drink-log-${VERSION}`;
 const ASSETS = [
   './',
@@ -16,6 +16,7 @@ const ASSETS = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
+  './fonts/nunito-latin.woff2',
 ];
 
 self.addEventListener('install', (event) => {

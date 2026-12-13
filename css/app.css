@@ -758,3 +758,102 @@ h1.pager-label { font-size: 1.45rem; letter-spacing: -0.025em; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   button:active { transform: none !important; }
 }
+
+/* ============================================================
+   Appearance options (Settings → Appearance)
+   Accent themes override tokens only. Green stays reserved for
+   drink-free days, so no green or teal accent is offered.
+   ============================================================ */
+:root[data-accent="violet"] {
+  --accent: #6a4ce2; --accent-hi: #7b5ef0; --accent-lo: #5a3dcf; --accent-press: #4c31b6;
+  --accent-soft: #eee9fd; --accent-soft-ink: #4a2fae;
+  --accent-ring: rgba(106, 76, 226, 0.28); --accent-shadow: rgba(90, 61, 207, 0.30);
+  --curve: #6a4ce2; --curve-fill-top: rgba(106, 76, 226, 0.30); --curve-fill-bottom: rgba(106, 76, 226, 0.02);
+  --lvl1: #d3c8fb; --lvl1-ink: #1e1147;
+  --lvl2: #a690f4; --lvl2-ink: #160c38;
+  --lvl3: #6a4ce2; --lvl3-ink: #ffffff;
+  --lvl4: #5233c3; --lvl4-ink: #ffffff;
+  --lvl5: #372093; --lvl5-ink: #ffffff;
+}
+:root[data-accent="rose"] {
+  --accent: #d6336c; --accent-hi: #e2477f; --accent-lo: #c22a5f; --accent-press: #a8234f;
+  --accent-soft: #fde8ef; --accent-soft-ink: #9c1d48;
+  --accent-ring: rgba(214, 51, 108, 0.26); --accent-shadow: rgba(194, 42, 95, 0.30);
+  --curve: #d6336c; --curve-fill-top: rgba(214, 51, 108, 0.28); --curve-fill-bottom: rgba(214, 51, 108, 0.02);
+  --lvl1: #f9c8d8; --lvl1-ink: #3d0a1c;
+  --lvl2: #ef8db0; --lvl2-ink: #2e0715;
+  --lvl3: #d6336c; --lvl3-ink: #ffffff;
+  --lvl4: #ab2253; --lvl4-ink: #ffffff;
+  --lvl5: #7a1439; --lvl5-ink: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-accent="violet"] {
+    --accent: #9a88f0; --accent-hi: #7f66ea; --accent-lo: #6248d4; --accent-press: #5239bd;
+    --accent-soft: #231c3e; --accent-soft-ink: #cfc4fa;
+    --accent-ring: rgba(154, 136, 240, 0.40);
+    --curve: #a593f2; --curve-fill-top: rgba(154, 136, 240, 0.32); --curve-fill-bottom: rgba(154, 136, 240, 0.02);
+    --lvl1: #3d2899; --lvl1-ink: #ffffff;
+    --lvl2: #5a3fd0; --lvl2-ink: #ffffff;
+    --lvl3: #9180ee; --lvl3-ink: #120a2e;
+    --lvl4: #c5b9f8; --lvl4-ink: #120a2e;
+    --lvl5: #eeeafe; --lvl5-ink: #120a2e;
+  }
+  :root[data-accent="rose"] {
+    --accent: #f06595; --accent-hi: #e0518a; --accent-lo: #c0366a; --accent-press: #a42d5a;
+    --accent-soft: #391523; --accent-soft-ink: #f9c2d4;
+    --accent-ring: rgba(240, 101, 149, 0.40);
+    --curve: #f27aa3; --curve-fill-top: rgba(240, 101, 149, 0.30); --curve-fill-bottom: rgba(240, 101, 149, 0.02);
+    --lvl1: #861a42; --lvl1-ink: #ffffff;
+    --lvl2: #bd2b60; --lvl2-ink: #ffffff;
+    --lvl3: #ec6a98; --lvl3-ink: #2a0612;
+    --lvl4: #f6b3ca; --lvl4-ink: #2a0612;
+    --lvl5: #fde5ed; --lvl5-ink: #2a0612;
+  }
+}
+
+/* Rounded: SF Pro Rounded on Apple devices, bundled Nunito elsewhere */
+@font-face {
+  font-family: "Nunito";
+  src: url("../fonts/nunito-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+:root[data-font="rounded"] {
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+  --font-display: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+}
+/* Classic: serif headings and numbers (New York on Apple), system body text */
+:root[data-font="classic"] {
+  --font-display: ui-serif, "New York", "Iowan Old Style", Georgia, "Noto Serif", serif;
+}
+:root[data-font="classic"] h1,
+:root[data-font="classic"] h2,
+:root[data-font="classic"] .stat-value,
+:root[data-font="classic"] .preset-main { letter-spacing: -0.012em; }
+:root[data-font="classic"] .dialog-head h2 { letter-spacing: -0.01em; }
+
+/* Appearance pickers */
+.choice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.choice {
+  min-height: 64px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.choice:active { transform: scale(0.97); }
+.choice[aria-pressed="true"] { background: var(--surface); box-shadow: 0 0 0 2px var(--accent), var(--shadow-1); }
+.choice .swatch {
+  width: 26px; height: 26px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.choice .sample { font-size: 1.35rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }

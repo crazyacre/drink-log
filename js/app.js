@@ -2,7 +2,7 @@ import * as C from './calc.js';
 import * as db from './db.js';
 import * as store from './store.js';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const SAFETY_TEXT =
   'This is a rough estimate. Food, pace, medications and individual metabolism change real blood alcohol levels. Do not use it to decide whether you are safe to drive.';
 
@@ -884,6 +884,53 @@ function renderInstallHint(box, onboarding) {
   }
 }
 
+// ---------- Appearance ----------
+const ACCENT_INFO = {
+  blue: { label: 'Blue', swatch: 'linear-gradient(180deg, #3384e3, #1c62bb)' },
+  violet: { label: 'Violet', swatch: 'linear-gradient(180deg, #7b5ef0, #5a3dcf)' },
+  rose: { label: 'Rose', swatch: 'linear-gradient(180deg, #e2477f, #c22a5f)' },
+};
+const FONT_INFO = {
+  modern: { label: 'Modern', family: '-apple-system, BlinkMacSystemFont, system-ui, sans-serif' },
+  rounded: { label: 'Rounded', family: 'ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif' },
+  classic: { label: 'Classic', family: 'ui-serif, "New York", "Iowan Old Style", Georgia, "Noto Serif", serif' },
+};
+
+function applyAppearance() {
+  const a = state.settings.appearance || store.defaultAppearance();
+  const root = document.documentElement;
+  if (a.accent && a.accent !== 'blue' && ACCENT_INFO[a.accent]) root.dataset.accent = a.accent;
+  else delete root.dataset.accent;
+  if (a.font && a.font !== 'modern' && FONT_INFO[a.font]) root.dataset.font = a.font;
+  else delete root.dataset.font;
+}
+
+function appearanceSection() {
+  const st = state.settings;
+  const set = (key, value) => {
+    st.appearance = { ...store.defaultAppearance(), ...st.appearance, [key]: value };
+    store.saveSettings(st);
+    applyAppearance();
+    renderSettings();
+    if (state.view === 'curve') renderCurve();
+  };
+  const a = st.appearance;
+  return h('section', { class: 'settings-section' },
+    h('h2', null, 'Appearance'),
+    h('div', { class: 'field' }, h('span', null, 'Color'),
+      h('div', { class: 'choice-grid', role: 'group', 'aria-label': 'Color' },
+        store.ACCENTS.map((k) => h('button', {
+          type: 'button', class: 'choice', 'aria-pressed': String(a.accent === k), onclick: () => set('accent', k),
+        }, h('span', { class: 'swatch', style: `background:${ACCENT_INFO[k].swatch}`, 'aria-hidden': 'true' }), ACCENT_INFO[k].label)))),
+    h('div', { class: 'field' }, h('span', null, 'Font'),
+      h('div', { class: 'choice-grid', role: 'group', 'aria-label': 'Font' },
+        store.FONTS.map((k) => h('button', {
+          type: 'button', class: 'choice', 'aria-pressed': String(a.font === k), onclick: () => set('font', k),
+        }, h('span', { class: 'sample', style: `font-family:${FONT_INFO[k].family}`, 'aria-hidden': 'true' }, 'Aa'), FONT_INFO[k].label)))),
+    h('p', { class: 'hint' }, 'Light and dark mode follow your phone’s setting. Green always means a drink-free day.'),
+  );
+}
+
 // ---------- Settings ----------
 function renderSettings() {
   const root = $('#settings-root');
@@ -939,6 +986,7 @@ function renderSettings() {
 
   root.replaceChildren(
     h('section', { class: 'settings-section' }, h('h2', null, 'Profile'), pf.el),
+    appearanceSection(),
     h('section', { class: 'settings-section' },
       h('h2', null, 'Estimate'),
       modelInput('absorption_min', { min: '0', max: '180' }, 'Absorption time (minutes)', 'Each drink is absorbed evenly over this time. Default 30.'),
@@ -1099,6 +1147,7 @@ async function importData(input) {
   if (data.settings) {
     store.saveSettings(data.settings);
     state.settings = store.loadSettings();
+    applyAppearance();
   }
   changed();
   if (!state.profile) {
@@ -1118,6 +1167,7 @@ async function deleteAll() {
   state.drinks = [];
   state.profile = null;
   state.settings = store.loadSettings();
+  applyAppearance();
   state.rev++;
   hideToast();
   startOnboarding();
@@ -1216,6 +1266,7 @@ async function init() {
     setTimeout(() => showToast('Could not open storage on this device.'), 0);
   }
   sortDrinks();
+  applyAppearance();
   const { y, m } = C.parseKey(C.dayKey(Date.now()));
   state.calMonth = { y, m };
   wire();

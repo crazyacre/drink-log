@@ -12,6 +12,7 @@ css/app.css           Blue theme, light and dark (follows the system)
 js/calc.js            Pure formulas: grams, standard drinks, Watson TBW, BAC simulation, sessions, 4 am day keys
 js/db.js              IndexedDB wrapper for the drink log
 js/store.js           localStorage for profile and settings, default presets
+js/icons.js           Minimal line icons for the five drink types (SVG paths, currentColor)
 js/app.js             UI
 sw.js                 Service worker: precaches the app so it opens offline
 manifest.json         PWA manifest (standalone, icons, theme color)

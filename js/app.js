@@ -1,17 +1,18 @@
 import * as C from './calc.js';
 import * as db from './db.js';
 import * as store from './store.js';
+import { drinkIcon } from './icons.js';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const SAFETY_TEXT =
   'This is a rough estimate. Food, pace, medications and individual metabolism change real blood alcohol levels. Do not use it to decide whether you are safe to drive.';
 
 const TYPES = {
-  beer: { label: 'Beer', icon: '🍺' },
-  wine: { label: 'Wine', icon: '🍷' },
-  spirits: { label: 'Spirits', icon: '🥃' },
-  cocktail: { label: 'Cocktail', icon: '🍸' },
-  other: { label: 'Other', icon: '🍶' },
+  beer: { label: 'Beer' },
+  wine: { label: 'Wine' },
+  spirits: { label: 'Spirits' },
+  cocktail: { label: 'Cocktail' },
+  other: { label: 'Other' },
 };
 const TIME_CHIPS = [
   [0, 'Now'],
@@ -206,7 +207,7 @@ function entryRow(d, { showDay = false } = {}) {
   const type = TYPES[d.type] || TYPES.other;
   return h('li', null,
     h('button', { type: 'button', class: 'entry', onclick: () => openEdit(d), 'aria-label': `Edit ${type.label} at ${fmtTime(t)}` },
-      h('span', { class: 'entry-icon', 'aria-hidden': 'true' }, type.icon),
+      h('span', { class: 'entry-icon', 'aria-hidden': 'true' }, drinkIcon(TYPES[d.type] ? d.type : 'other')),
       h('span', { class: 'entry-main' },
         h('span', { class: 'entry-title' }, `${showDay ? fmtWhen(t) : fmtTime(t)} · ${type.label}`),
         h('span', { class: 'entry-sub', style: 'display:block' }, `${fmtVol(d.volume_mL)}${d.type === 'cocktail' ? ' spirit' : ''} at ${fmtAbv(d.abv)}${d.note ? ' · ' + d.note : ''}`),
@@ -332,7 +333,7 @@ function renderSheet() {
 
   body.replaceChildren(
     h('div', { class: 'dialog-head' },
-      h('h2', { id: 'sheet-title' }, h('span', { 'aria-hidden': 'true' }, type.icon), type.label),
+      h('h2', { id: 'sheet-title' }, h('span', { class: 'sheet-icon', 'aria-hidden': 'true' }, drinkIcon(sh.type)), type.label),
       h('button', { type: 'button', class: 'icon-btn', id: 'sheet-close', 'aria-label': 'Close', onclick: () => $('#sheet').close() }, '×')),
     h('div', { class: 'sheet-row' }, h('div', { class: 'sheet-row-label' }, 'When'), chips, picker),
     h('div', { class: 'sheet-row' },
@@ -1176,6 +1177,7 @@ async function deleteAll() {
 // ---------- Wiring ----------
 function wire() {
   for (const el of document.querySelectorAll('[data-safety]')) el.textContent = SAFETY_TEXT;
+  for (const btn of document.querySelectorAll('.type-btn[data-type]')) $('.type-icon', btn).replaceChildren(drinkIcon(btn.dataset.type));
 
   $('#tabbar').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-view]');

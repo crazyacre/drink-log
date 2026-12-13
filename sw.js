@@ -1,6 +1,6 @@
 // Service worker: precache the app shell so it opens offline.
 // Bump VERSION whenever you deploy changed files.
-const VERSION = 'v1.2.0';
+const VERSION = 'v1.3.0';
 const CACHE = `drink-log-${VERSION}`;
 const ASSETS = [
   './',
@@ -10,6 +10,7 @@ const ASSETS = [
   './js/calc.js',
   './js/db.js',
   './js/store.js',
+  './js/icons.js',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',

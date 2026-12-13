@@ -1,9 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#2370cd"/>
-  <!-- liquid -->
-  <path d="M178 246 H334 L317 384 Q313 406 284 406 H228 Q199 406 195 384 Z" fill="#ffffff"/>
-  <!-- glass outline -->
-  <path d="M160 122 H352 L316 384 Q312 412 284 412 H228 Q200 412 196 384 Z" fill="none" stroke="#ffffff" stroke-width="22" stroke-linejoin="round"/>
-  <!-- tally tick -->
-  <path d="M218 312 l28 26 l50 -60" fill="none" stroke="#2370cd" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3384e3"/>
+      <stop offset="1" stop-color="#1c62bb"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- Line-style glass on the app's 24px icon grid; stroke matches the in-app icons -->
+  <g id="glyph" transform="translate(58 58) scale(16.5)" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5.5 4h13l-1.4 14.2a2 2 0 0 1-2 1.8h-6.2a2 2 0 0 1-2-1.8z"/>
+    <path d="M6.4 9.25h11.2"/>
+    <path d="M9.6 14.1l1.85 1.85 3.45-3.6"/>
+  </g>
 </svg>

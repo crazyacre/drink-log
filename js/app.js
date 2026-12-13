@@ -3,7 +3,7 @@ import * as db from './db.js';
 import * as store from './store.js';
 import { drinkIcon } from './icons.js';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const SAFETY_TEXT =
   'This is a rough estimate. Food, pace, medications and individual metabolism change real blood alcohol levels. Do not use it to decide whether you are safe to drive.';
 

@@ -28,6 +28,13 @@ export const DRINK_ICON_PATHS = {
     'M14.3 7l3-4.5',
     'M12 7.9a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0',
   ],
+  // Punch bowl with ladle
+  punch: [
+    'M3.5 10.5h17c0 4.2-3.8 7.25-8.5 7.25s-8.5-3.05-8.5-7.25z',
+    'M10 17.6l-.6 2.9h5.2l-.6-2.9',
+    'M14.75 10.5l3.6-6.6',
+    'M18.35 3.9l1.65.95',
+  ],
   // Bottle with label band
   other: [
     'M10 2.5h4',
@@ -38,16 +45,24 @@ export const DRINK_ICON_PATHS = {
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
-export function drinkIcon(type, className = 'drink-svg') {
+export const UI_ICON_PATHS = {
+  edit: ['M4.5 19.5l1-4.2L16 4.8a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5z', 'M14.5 6.3l3.2 3.2'],
+};
+
+export function lineIcon(paths, className = 'drink-svg') {
   const svg = document.createElementNS(SVGNS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('class', className);
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
-  for (const d of DRINK_ICON_PATHS[type] || DRINK_ICON_PATHS.other) {
+  for (const d of paths) {
     const p = document.createElementNS(SVGNS, 'path');
     p.setAttribute('d', d);
     svg.append(p);
   }
   return svg;
+}
+
+export function drinkIcon(type, className = 'drink-svg') {
+  return lineIcon(DRINK_ICON_PATHS[type] || DRINK_ICON_PATHS.other, className);
 }

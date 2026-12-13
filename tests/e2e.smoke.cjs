@@ -108,6 +108,7 @@ function check(cond, msg) {
   check((await page.textContent('#chart svg')).includes('0.08'), 'curve has a 0.08 reference line');
   check((await page.textContent('#curve-stats')).includes('Back to 0.00'), 'curve shows projected time back to 0.00');
   check((await page.textContent('#view-curve .safety')).includes('rough estimate'), 'curve screen shows safety wording');
+  await page.waitForTimeout(400); // let the screen's fade-in finish before aiming at the chart
   const box = await page.locator('#chart svg').boundingBox();
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
   await page.waitForTimeout(100);
@@ -179,6 +180,48 @@ function check(cond, msg) {
   check(true, 'app opens offline after first load');
   check((await page.$$('#today-list li')).length === 3, 'offline: log still shows stored drinks');
   await ctx.setOffline(false);
+
+  // Punch: build with the dial, save, then log a cup from the saved punch
+  await page.tap('#tabbar >> text=Log');
+  await page.tap('button[data-type="punch"]');
+  await page.waitForSelector('#punch-new');
+  await page.tap('#punch-new');
+  await page.waitForSelector('.wheel-item[aria-selected="true"]');
+  check((await page.textContent('.wheel-item[aria-selected="true"] .wheel-label')) === 'Vodka', 'dial starts on vodka');
+  check((await page.inputValue('#punch-strength')) === '40', 'dial fills in ABV');
+  await page.tap('.segmented[aria-label="Strength as"] >> text=Proof');
+  check((await page.inputValue('#punch-strength')) === '80', 'proof toggle converts 40% to 80 proof');
+  await page.tap('.segmented[aria-label="Strength as"] >> text=ABV %');
+  await page.fill('#punch-amount', '1');
+  await page.tap('.chip[data-value="bottle"]');
+  await page.tap('#punch-add');
+  await page.evaluate(() => {
+    const l = document.querySelector('.wheel-list');
+    const i = [...l.querySelectorAll('.wheel-item')].findIndex((x) => x.textContent.startsWith('Juice'));
+    l.scrollTop = i * 44;
+    l.dispatchEvent(new Event('scroll'));
+  });
+  await page.waitForTimeout(300);
+  check((await page.textContent('.wheel-item[aria-selected="true"] .wheel-label')) === 'Juice', 'spinning the dial selects juice');
+  await page.fill('#punch-amount', '2.25');
+  await page.tap('.chip[data-value="L"]');
+  await page.tap('#punch-add');
+  check((await page.textContent('#punch-abv')) === '10%', 'one bottle of vodka + 2.25 L juice = 10% punch');
+  await noHScroll('punch builder');
+  await shot('11-punch-builder');
+  await page.fill('#punch-name', 'Test punch');
+  await page.tap('#punch-save');
+  await page.waitForSelector('.punch-log');
+  check((await page.textContent('.punch-list')).includes('Test punch'), 'saved punch is listed');
+  await shot('12-punch-list');
+  await page.tap('.punch-log');
+  await page.waitForSelector('.sheet-subtitle');
+  check((await page.inputValue('#sheet-abv')) === '10', 'saved punch fills in its ABV');
+  await page.tap('#sheet .preset-btn >> text=8 oz');
+  await page.waitForSelector('#toast:not([hidden])');
+  const punchRow = await page.textContent('#today-list li:first-child');
+  check(punchRow.includes('Punch') && punchRow.includes('Test punch') && punchRow.includes('1.3'), `cup of punch logged with name and 1.3 std (${punchRow.replace(/\s+/g, ' ').trim()})`);
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem('drinklog.settings')).punches.length === 1), 'saved punch stored in settings');
 
   // Dark mode render
   await page.emulateMedia({ colorScheme: 'dark' });

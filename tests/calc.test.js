@@ -165,3 +165,28 @@ test('daily totals and calendar levels', () => {
   near(totals.get('2026-12-13').std, 1, 1e-9);
   assert.deepEqual([0, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 6.5].map(C.drinkLevel), [0, 1, 1, 2, 2, 3, 3, 4, 4, 5]);
 });
+
+test('punch: mixers dilute, strength is alcohol over total volume', () => {
+  // One 750 mL bottle of vodka (40%) + 2.25 L juice = 3 L at 10%
+  const m = C.mixStrength([{ volume_mL: 750, abv: 40 }, { volume_mL: 2250, abv: 0 }]);
+  assert.equal(m.total_mL, 3000);
+  near(m.abv, 10, 1e-9);
+  near(m.grams, 300 * 0.789, 1e-9);
+  near(m.std, 300 * 0.789 / 14, 1e-9);
+});
+
+test('punch: several spirits and wine combine by volume', () => {
+  const m = C.mixStrength([
+    { volume_mL: 750, abv: 40 },   // rum
+    { volume_mL: 750, abv: 12 },   // sparkling wine
+    { volume_mL: 1000, abv: 0 },   // juice
+  ]);
+  near(m.abv, (300 + 90) / 2500 * 100, 1e-9); // 15.6%
+});
+
+test('punch: proof is twice ABV; empty or zero-volume input is safe', () => {
+  assert.equal(C.proofToAbv(151), 75.5);
+  assert.equal(C.abvToProof(40), 80);
+  assert.deepEqual(C.mixStrength([]), { total_mL: 0, alcohol_mL: 0, abv: 0, grams: 0, std: 0 });
+  assert.equal(C.mixStrength([{ volume_mL: 0, abv: 40 }, { volume_mL: 500, abv: 0 }]).abv, 0);
+});

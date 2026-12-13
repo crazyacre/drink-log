@@ -5,12 +5,13 @@ export const GRAMS_PER_US_STANDARD_DRINK = 14;
 export const ML_PER_US_FL_OZ = 29.5735;
 export const KG_PER_LB = 0.45359237;
 export const CM_PER_IN = 2.54;
+export const ML_PER_US_CUP = 236.5882;
 export const BLOOD_WATER_FRACTION = 0.806;
 
 export const DEFAULT_ABSORPTION_MIN = 30;
 export const DEFAULT_ELIMINATION_PER_HR = 0.015; // g/dL per hour
 export const DAY_START_HOUR = 4; // calendar day runs 4:00 am to 4:00 am
-export const DRINK_TYPES = ['beer', 'wine', 'spirits', 'cocktail', 'other'];
+export const DRINK_TYPES = ['beer', 'wine', 'spirits', 'cocktail', 'other', 'punch'];
 
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
@@ -33,6 +34,28 @@ export function alcoholGrams(volume_mL, abv) {
 
 export function standardDrinks(grams) {
   return grams / GRAMS_PER_US_STANDARD_DRINK;
+}
+
+// ---------- Mixed batches (punch) ----------
+export const proofToAbv = (proof) => proof / 2; // US proof
+export const abvToProof = (abv) => abv * 2;
+
+/**
+ * Strength of a mixed batch. ingredients: [{ volume_mL, abv }], mixers at abv 0.
+ * Volumes are treated as additive (the small contraction when ethanol and water
+ * mix is ignored, which slightly understates strength — the safer direction).
+ */
+export function mixStrength(ingredients) {
+  let total_mL = 0;
+  let alcohol_mL = 0;
+  for (const i of ingredients || []) {
+    if (!(i.volume_mL > 0)) continue;
+    total_mL += i.volume_mL;
+    alcohol_mL += i.volume_mL * (Math.max(0, i.abv || 0) / 100);
+  }
+  const abv = total_mL > 0 ? (alcohol_mL / total_mL) * 100 : 0;
+  const grams = alcohol_mL * ETHANOL_DENSITY;
+  return { total_mL, alcohol_mL, abv, grams, std: standardDrinks(grams) };
 }
 
 // ---------- Total body water (Watson), liters ----------

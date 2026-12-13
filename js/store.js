@@ -19,11 +19,20 @@ export function defaultPresets() {
     { id: 'spirits-3', type: 'spirits', label: '', volume_mL: oz(3) },
     { id: 'cocktail-single', type: 'cocktail', label: 'Single', volume_mL: oz(1.5) },
     { id: 'cocktail-double', type: 'cocktail', label: 'Double', volume_mL: oz(3) },
+    ...defaultPunchPresets(),
+  ];
+}
+
+export function defaultPunchPresets() {
+  return [
+    { id: 'punch-4', type: 'punch', label: '', volume_mL: oz(4) },
+    { id: 'punch-8', type: 'punch', label: '', volume_mL: oz(8) },
+    { id: 'punch-12', type: 'punch', label: '', volume_mL: oz(12) },
   ];
 }
 
 export function defaultAbv() {
-  return { beer: 5, wine: 12, spirits: 40, cocktail: 40, other: null };
+  return { beer: 5, wine: 12, spirits: 40, cocktail: 40, other: null, punch: null };
 }
 
 export const ACCENTS = ['blue', 'violet', 'rose'];
@@ -40,6 +49,8 @@ export function defaultSettings() {
     default_abv: defaultAbv(),
     tracking_start: null, // 'YYYY-MM-DD', first day shown as tracked on the calendar
     appearance: defaultAppearance(),
+    punches: [], // saved punch recipes: { id, name, abv, ingredients[] }
+    presets_version: 2,
   };
 }
 
@@ -65,12 +76,17 @@ export function saveProfile(profile) {
 export function loadSettings() {
   const s = read(SETTINGS_KEY) || {};
   const d = defaultSettings();
+  let presets = Array.isArray(s.presets) ? s.presets : d.presets;
+  // Settings saved before punch existed: add the punch cup sizes once.
+  if (Array.isArray(s.presets) && !(s.presets_version >= 2)) presets = [...presets, ...defaultPunchPresets()];
   return {
     ...d,
     ...s,
     default_abv: { ...d.default_abv, ...(s.default_abv || {}) },
     appearance: { ...d.appearance, ...(s.appearance || {}) },
-    presets: Array.isArray(s.presets) ? s.presets : d.presets,
+    presets,
+    punches: Array.isArray(s.punches) ? s.punches : [],
+    presets_version: 2,
   };
 }
 

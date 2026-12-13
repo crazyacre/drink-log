@@ -1,9 +1,9 @@
 import * as C from './calc.js';
 import * as db from './db.js';
 import * as store from './store.js';
-import { drinkIcon } from './icons.js';
+import { drinkIcon, lineIcon, UI_ICON_PATHS } from './icons.js';
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 const SAFETY_TEXT =
   'This is a rough estimate. Food, pace, medications and individual metabolism change real blood alcohol levels. Do not use it to decide whether you are safe to drive.';
 
@@ -13,6 +13,7 @@ const TYPES = {
   spirits: { label: 'Spirits' },
   cocktail: { label: 'Cocktail' },
   other: { label: 'Other' },
+  punch: { label: 'Punch' },
 };
 const TIME_CHIPS = [
   [0, 'Now'],
@@ -55,6 +56,11 @@ function h(tag, props, ...kids) {
     e.append(c instanceof Node ? c : String(c));
   }
   return e;
+}
+
+// replaceChildren that skips null/false slots (optional pieces of a layout)
+function setKids(el, ...kids) {
+  el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 }
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -241,10 +247,14 @@ function renderLog() {
 }
 
 // ---------- Amount sheet ----------
-function openSheet(type) {
-  const abv = state.settings.default_abv[type];
+function openSheet(type, opts = {}) {
+  if (type === 'punch' && !opts.punch) { openPunchList(); return; }
+  const abv = opts.punch ? opts.punch.abv : state.settings.default_abv[type];
   state.sheet = {
     type,
+    note: opts.punch ? opts.punch.name : '',
+    subtitle: opts.punch ? `${opts.punch.name} · ${fmtAbv(opts.punch.abv)}` : '',
+    fromPunchList: Boolean(opts.punch),
     abv: abv == null ? '' : String(abv),
     offsetMin: 0,
     pickedTime: null,
@@ -252,7 +262,7 @@ function openSheet(type) {
     customOpen: type === 'other' || presetsFor(type).length === 0,
   };
   renderSheet();
-  $('#sheet').showModal();
+  if (!$('#sheet').open) $('#sheet').showModal();
   // Keep focus off inputs so the iPhone keyboard does not pop up.
   $('#sheet-close')?.focus();
 }
@@ -331,10 +341,9 @@ function renderSheet() {
         }, 'Log it'))
     : h('button', { type: 'button', class: 'link-btn', onclick: () => { sh.customOpen = true; renderSheet(); $('#sheet-vol')?.focus(); } }, 'Custom amount…');
 
-  body.replaceChildren(
-    h('div', { class: 'dialog-head' },
-      h('h2', { id: 'sheet-title' }, h('span', { class: 'sheet-icon', 'aria-hidden': 'true' }, drinkIcon(sh.type)), type.label),
-      h('button', { type: 'button', class: 'icon-btn', id: 'sheet-close', 'aria-label': 'Close', onclick: () => $('#sheet').close() }, '×')),
+  setKids(body,
+    sheetHead(sh.type, type.label, { back: sh.fromPunchList ? openPunchList : null }),
+    sh.subtitle ? h('p', { class: 'sheet-subtitle' }, sh.subtitle) : null,
     h('div', { class: 'sheet-row' }, h('div', { class: 'sheet-row-label' }, 'When'), chips, picker),
     h('div', { class: 'sheet-row' },
       h('div', { class: 'sheet-row-label' }, 'ABV'),
@@ -366,7 +375,7 @@ async function logFromSheet(volume_mL, note) {
     inp.focus();
     return;
   }
-  const d = makeDrink({ type: sh.type, volume_mL, abv, time: sheetTime(), note });
+  const d = makeDrink({ type: sh.type, volume_mL, abv, time: sheetTime(), note: note || sh.note });
   $('#sheet').close();
   await saveDrink(d);
   const std = fmtStd(C.standardDrinks(d.grams));
@@ -374,6 +383,261 @@ async function logFromSheet(volume_mL, note) {
     deleteDrink(d.id);
     showToast('Removed');
   });
+}
+
+// ---------- Sheet header (shared) ----------
+function sheetHead(iconType, title, { back } = {}) {
+  return h('div', { class: 'dialog-head' },
+    h('h2', { id: 'sheet-title' },
+      back
+        ? h('button', { type: 'button', class: 'icon-btn back-btn', 'aria-label': 'Back', onclick: back }, '‹')
+        : h('span', { class: 'sheet-icon', 'aria-hidden': 'true' }, drinkIcon(iconType)),
+      title),
+    h('button', { type: 'button', class: 'icon-btn', id: 'sheet-close', 'aria-label': 'Close', onclick: () => $('#sheet').close() }, '×'));
+}
+
+// ---------- Dial (wheel picker) ----------
+const WHEEL_ROW = 44;
+const WHEEL_VISIBLE = 5;
+
+function wheelPicker(items, index, onChange, label) {
+  const list = h('div', {
+    class: 'wheel-list', role: 'listbox', tabindex: '0', 'aria-label': label,
+    style: `height:${WHEEL_ROW * WHEEL_VISIBLE}px`,
+  });
+  const pad = () => h('div', { class: 'wheel-pad', style: `height:${WHEEL_ROW * Math.floor(WHEEL_VISIBLE / 2)}px`, 'aria-hidden': 'true' });
+  const opts = items.map((it, i) =>
+    h('div', { class: 'wheel-item', role: 'option', id: `wheel-opt-${i}`, 'aria-selected': 'false', onclick: () => scrollToIndex(i, true) },
+      h('span', { class: 'wheel-label' }, it.label),
+      h('span', { class: 'wheel-abv' }, it.abv ? fmtAbv(it.abv) : 'mixer')));
+  list.append(pad(), ...opts, pad());
+
+  let current = -1;
+  const select = (i) => {
+    i = Math.max(0, Math.min(items.length - 1, i));
+    if (i === current) return;
+    current = i;
+    opts.forEach((o, k) => o.setAttribute('aria-selected', String(k === i)));
+    list.setAttribute('aria-activedescendant', `wheel-opt-${i}`);
+    onChange(i);
+  };
+  const scrollToIndex = (i, smooth) => list.scrollTo({ top: i * WHEEL_ROW, behavior: smooth ? 'smooth' : 'auto' });
+  const paint = () => {
+    const c = list.scrollTop / WHEEL_ROW;
+    opts.forEach((o, k) => {
+      const d = k - c;
+      if (Math.abs(d) > 3.5) return;
+      const ad = Math.min(Math.abs(d), 3);
+      o.style.transform = `perspective(500px) rotateX(${(-d * 16).toFixed(1)}deg) scale(${(1 - ad * 0.05).toFixed(3)})`;
+      o.style.opacity = String(1 - ad * 0.26);
+    });
+  };
+  let settle = 0;
+  let frame = 0;
+  list.addEventListener('scroll', () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(paint);
+    clearTimeout(settle);
+    settle = setTimeout(() => select(Math.round(list.scrollTop / WHEEL_ROW)), 80);
+  });
+  list.addEventListener('keydown', (e) => {
+    const map = { ArrowDown: 1, ArrowUp: -1, PageDown: 4, PageUp: -4 };
+    if (e.key in map) { e.preventDefault(); scrollToIndex(Math.max(0, Math.min(items.length - 1, current + map[e.key])), true); }
+    if (e.key === 'Home') { e.preventDefault(); scrollToIndex(0, true); }
+    if (e.key === 'End') { e.preventDefault(); scrollToIndex(items.length - 1, true); }
+  });
+  requestAnimationFrame(() => { scrollToIndex(index, false); paint(); select(index); });
+  return h('div', { class: 'wheel' }, h('div', { class: 'wheel-band', 'aria-hidden': 'true' }), list);
+}
+
+// ---------- Punch (batch calculator) ----------
+const PUNCH_INGREDIENTS = [
+  ['Vodka', 40], ['White rum', 40], ['Dark rum', 40], ['Spiced rum', 35], ['Overproof rum', 75.5],
+  ['Gin', 40], ['Tequila', 40], ['Whiskey', 40], ['Bourbon', 45], ['Brandy', 40],
+  ['Triple sec', 30], ['Schnapps', 20], ['Liqueur', 20], ['Grain alcohol', 95],
+  ['Sparkling wine', 12], ['White wine', 12], ['Red wine', 13.5], ['Rosé', 12],
+  ['Beer', 5], ['Hard cider', 5], ['Hard seltzer', 5],
+  ['Juice', 0], ['Soda', 0], ['Lemonade', 0], ['Water / ice', 0],
+].map(([label, abv]) => ({ label, abv }));
+
+const PUNCH_UNITS = {
+  oz: { one: 'oz', many: 'oz', mL: C.ML_PER_US_FL_OZ },
+  cup: { one: 'cup', many: 'cups', mL: C.ML_PER_US_CUP },
+  bottle: { one: 'bottle', many: 'bottles', mL: 750 },
+  mL: { one: 'mL', many: 'mL', mL: 1 },
+  L: { one: 'L', many: 'L', mL: 1000 },
+};
+
+const cupMl = () => (isMetric() ? 250 : C.ozToMl(8));
+const cupLabel = () => (isMetric() ? '250 mL cup' : '8 oz cup');
+const fmtNum = (n) => String(round(n, 2));
+const fmtAmount = (i) => {
+  const u = PUNCH_UNITS[i.unit] || PUNCH_UNITS.mL;
+  return `${fmtNum(i.amount)} ${i.amount === 1 ? u.one : u.many}${i.unit === 'bottle' ? ' (750 mL)' : ''}`;
+};
+const fmtBatch = (mL) => (isMetric()
+  ? `${round(mL / 1000, 2)} L`
+  : `${Math.round(C.mlToOz(mL))} oz · ${round(mL / 1000, 1)} L`);
+const stdPerCup = (abv) => C.standardDrinks(C.alcoholGrams(cupMl(), abv));
+
+function openPunchList() {
+  state.sheet = { mode: 'punch-list' };
+  const punches = state.settings.punches || [];
+  const rows = punches.map((p) =>
+    h('li', { class: 'punch-item' },
+      h('button', { type: 'button', class: 'punch-log', onclick: () => openSheet('punch', { punch: p }) },
+        h('span', { class: 'entry-icon', 'aria-hidden': 'true' }, drinkIcon('punch')),
+        h('span', { class: 'entry-main' },
+          h('span', { class: 'entry-title', style: 'display:block' }, p.name),
+          h('span', { class: 'entry-sub', style: 'display:block' }, `${fmtAbv(p.abv)} · ${fmtStd(stdPerCup(p.abv))} std per ${cupLabel()}`))),
+      h('button', { type: 'button', class: 'icon-btn punch-edit', 'aria-label': `Edit ${p.name}`, onclick: () => openPunchBuilder(p) }, lineIcon(UI_ICON_PATHS.edit))));
+  setKids($('#sheet-body'),
+    sheetHead('punch', 'Punch'),
+    punches.length
+      ? h('div', { class: 'sheet-row' }, h('div', { class: 'sheet-row-label' }, 'Saved punches: tap to log a cup'), h('ul', { class: 'entry-list punch-list' }, rows))
+      : h('p', { class: 'hint sheet-row' }, 'Mixing a big batch? Add each bottle and mixer once and the app works out how strong a cup is. Save it, then log cups with two taps.'),
+    h('button', { type: 'button', class: 'btn primary block', id: 'punch-new', onclick: () => openPunchBuilder(null) }, '+ New punch'),
+  );
+  if (!$('#sheet').open) $('#sheet').showModal();
+  $('#sheet-close')?.focus();
+}
+
+function openPunchBuilder(existing) {
+  state.sheet = {
+    mode: 'punch-builder',
+    punch: {
+      id: existing?.id || null,
+      name: existing?.name || '',
+      ingredients: existing ? existing.ingredients.map((i) => ({ ...i })) : [],
+      pick: 0,
+      unit: isMetric() ? 'mL' : 'oz',
+      strengthMode: 'abv',
+    },
+  };
+  renderPunchBuilder();
+  if (!$('#sheet').open) $('#sheet').showModal();
+}
+
+function renderPunchBuilder() {
+  const pb = state.sheet.punch;
+
+  const strength = h('input', { type: 'number', inputmode: 'decimal', min: '0', step: 'any', id: 'punch-strength', 'aria-label': 'Strength' });
+  const showStrength = (abv) => { strength.value = fmtNum(pb.strengthMode === 'proof' ? C.abvToProof(abv) : abv); };
+  const wheel = wheelPicker(PUNCH_INGREDIENTS, pb.pick, (i) => {
+    pb.pick = i;
+    showStrength(PUNCH_INGREDIENTS[i].abv);
+    strength.removeAttribute('aria-invalid');
+  }, 'Ingredient');
+
+  const amount = h('input', { type: 'number', inputmode: 'decimal', min: '0', step: 'any', id: 'punch-amount', 'aria-label': 'Amount', placeholder: 'Amount' });
+  const toggleGroup = (cls, label, options, current, onPick) => {
+    const group = h('div', { class: cls, role: 'group', 'aria-label': label });
+    for (const [value, text] of options) {
+      group.append(h('button', {
+        type: 'button', class: cls.startsWith('chips') ? 'chip' : null, 'data-value': value, 'aria-pressed': String(current === value),
+        onclick: () => {
+          for (const b of group.children) b.setAttribute('aria-pressed', String(b.dataset.value === value));
+          onPick(value);
+        },
+      }, text));
+    }
+    return group;
+  };
+  const unitChips = toggleGroup('chips unit-chips', 'Unit',
+    Object.entries(PUNCH_UNITS).map(([k, u]) => [k, u.many]),
+    pb.unit, (v) => { pb.unit = v; });
+  const strengthToggle = toggleGroup('segmented', 'Strength as', [['abv', 'ABV %'], ['proof', 'Proof']], pb.strengthMode, (v) => {
+    if (v === pb.strengthMode) return;
+    const val = num(strength.value);
+    pb.strengthMode = v;
+    if (Number.isFinite(val)) strength.value = fmtNum(v === 'proof' ? C.abvToProof(val) : C.proofToAbv(val));
+  });
+
+  const bowl = h('ul', { class: 'entry-list bowl-list', 'aria-label': 'In the bowl' });
+  const result = h('div', { class: 'punch-result', 'aria-live': 'polite' });
+  const nameInput = h('input', { type: 'text', maxlength: '40', id: 'punch-name', placeholder: 'e.g. Holiday punch', value: pb.name, autocomplete: 'off', oninput: (e) => { pb.name = e.target.value; } });
+  const error = h('p', { class: 'error', role: 'alert', hidden: true });
+
+  const update = () => {
+    bowl.replaceChildren(...pb.ingredients.map((ing, i) =>
+      h('li', null, h('div', { class: 'bowl-row' },
+        h('span', { class: 'entry-main' },
+          h('span', { class: 'entry-title', style: 'display:block' }, ing.label),
+          h('span', { class: 'entry-sub', style: 'display:block' }, `${fmtAmount(ing)} · ${ing.abv > 0 ? fmtAbv(ing.abv) : 'mixer'}`)),
+        h('button', { type: 'button', class: 'icon-btn bowl-remove', 'aria-label': `Remove ${ing.label}`, onclick: () => { pb.ingredients.splice(i, 1); update(); } }, '×')))));
+    const m = C.mixStrength(pb.ingredients);
+    if (!pb.ingredients.length) {
+      result.replaceChildren(h('p', { class: 'hint' }, 'Spin the dial, enter how much went in, and tap Add. Include mixers like juice and soda: they dilute the punch.'));
+      return;
+    }
+    const fact = (label, value) => h('div', { class: 'punch-fact' }, h('div', { class: 'stat-label' }, label), h('div', { class: 'punch-fact-value' }, value));
+    result.replaceChildren(
+      h('div', { class: 'punch-strength' },
+        h('div', { class: 'stat-label' }, 'Punch strength'),
+        h('div', { class: 'punch-abv', id: 'punch-abv' }, fmtAbv(m.abv)),
+        h('div', { class: 'stat-note' }, `${Math.round(C.abvToProof(m.abv))} proof`)),
+      h('div', { class: 'punch-facts' },
+        fact('Batch', fmtBatch(m.total_mL)),
+        fact('Whole batch', `${fmtStd(m.std)} std drinks`),
+        fact(`Per ${cupLabel()}`, `${fmtStd(stdPerCup(m.abv))} std`),
+        fact('Makes about', `${Math.floor(m.total_mL / cupMl())} cups`)),
+    );
+  };
+
+  const add = () => {
+    const amt = num(amount.value);
+    const st = num(strength.value);
+    const abv = pb.strengthMode === 'proof' ? C.proofToAbv(st) : st;
+    amount.removeAttribute('aria-invalid');
+    strength.removeAttribute('aria-invalid');
+    if (!(amt > 0)) { amount.setAttribute('aria-invalid', 'true'); amount.focus(); return; }
+    if (!(abv >= 0 && abv <= 100)) { strength.setAttribute('aria-invalid', 'true'); strength.focus(); return; }
+    const ing = PUNCH_INGREDIENTS[pb.pick];
+    pb.ingredients.push({ label: ing.label, amount: amt, unit: pb.unit, volume_mL: round(amt * PUNCH_UNITS[pb.unit].mL, 2), abv: round(abv, 2) });
+    amount.value = '';
+    amount.blur();
+    error.hidden = true;
+    update();
+  };
+
+  const save = () => {
+    const m = C.mixStrength(pb.ingredients);
+    if (!(m.abv > 0)) {
+      error.textContent = 'Add at least one ingredient with alcohol.';
+      error.hidden = false;
+      return;
+    }
+    const name = pb.name.trim() || `Punch, ${new Date().toLocaleDateString([], { month: 'short', day: 'numeric' })}`;
+    const saved = { id: pb.id || uuid(), name, abv: round(m.abv, 2), ingredients: pb.ingredients, updated: new Date().toISOString() };
+    const list = (state.settings.punches || []).filter((p) => p.id !== saved.id);
+    state.settings.punches = [saved, ...list];
+    store.saveSettings(state.settings);
+    showToast(`Saved ${name} · ${fmtAbv(saved.abv)}`);
+    openPunchList();
+  };
+
+  const remove = () => {
+    if (!confirm(`Delete the saved punch “${pb.name}”? Cups you already logged stay in your log.`)) return;
+    state.settings.punches = (state.settings.punches || []).filter((p) => p.id !== pb.id);
+    store.saveSettings(state.settings);
+    openPunchList();
+  };
+
+  setKids($('#sheet-body'),
+    sheetHead('punch', pb.id ? 'Edit punch' : 'New punch', { back: openPunchList }),
+    h('div', { class: 'sheet-row' }, h('div', { class: 'sheet-row-label' }, 'Ingredient'), wheel),
+    h('div', { class: 'sheet-row' }, h('div', { class: 'sheet-row-label' }, 'Amount'), amount, h('div', { style: 'margin-top:8px' }, unitChips), h('p', { class: 'hint unit-hint' }, 'A bottle is 750 mL, the standard wine and spirits size.')),
+    h('div', { class: 'sheet-row' }, h('div', { class: 'sheet-row-label' }, 'Strength'),
+      h('div', { class: 'strength-row' }, strength, strengthToggle)),
+    h('button', { type: 'button', class: 'btn secondary block', id: 'punch-add', onclick: add }, 'Add to the bowl'),
+    h('div', { class: 'sheet-row' }, h('div', { class: 'sheet-row-label' }, 'In the bowl'), bowl, result),
+    h('label', { class: 'field' }, h('span', null, 'Name'), nameInput),
+    error,
+    h('button', { type: 'button', class: 'btn primary block', id: 'punch-save', onclick: save }, 'Save punch'),
+    pb.id ? h('button', { type: 'button', class: 'btn danger block', onclick: remove }, 'Delete this punch') : null,
+  );
+  update();
+  $('#sheet-close')?.focus();
 }
 
 // ---------- Toast ----------
@@ -514,7 +778,7 @@ function renderCurve() {
   const totalStd = C.standardDrinks(sess.drinks.reduce((a, d) => a + d.grams, 0));
   const stat = (label, value, note) =>
     h('div', { class: 'stat' }, h('div', { class: 'stat-label' }, label), h('div', { class: 'stat-value' }, value), note ? h('div', { class: 'stat-note' }, note) : null);
-  stats.replaceChildren(
+  setKids(stats,
     active
       ? stat('Now', fmtBAC(C.bacAt(sess.sim, now)), 'est. g/dL')
       : stat('Drinks', fmtStd(totalStd), `std, ${sess.drinks.length} logged`),
@@ -802,7 +1066,7 @@ function profileForm(initial, onValid) {
       inp.ft = numInput(ftin.ft, { min: '0', max: '8', 'aria-label': 'Height, feet', inputmode: 'numeric' });
       inp.inch = numInput(ftin.in, { min: '0', max: '11', 'aria-label': 'Height, inches', inputmode: 'numeric' });
     }
-    root.replaceChildren(
+    setKids(root,
       h('div', { class: 'field' }, h('span', null, 'Units'),
         segmented([['us', 'lb · ft · oz'], ['metric', 'kg · cm · mL']], p.units, (v) => {
           readInputs(); p.units = v; draw(); emit();
@@ -963,7 +1227,7 @@ function renderSettings() {
   };
 
   // Default ABV
-  const abvFields = h('div', { class: 'abv-grid' }, Object.entries(TYPES).map(([type, info]) =>
+  const abvFields = h('div', { class: 'abv-grid' }, Object.entries(TYPES).filter(([type]) => type !== 'punch').map(([type, info]) =>
     h('label', { class: 'field' }, h('span', null, `${info.label} (%)`),
       h('input', {
         type: 'number', inputmode: 'decimal', step: 'any', min: '0', max: '100',
@@ -985,7 +1249,7 @@ function renderSettings() {
   const installBox = h('div', { class: 'note', hidden: true });
   const fileInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: (e) => importData(e.target) });
 
-  root.replaceChildren(
+  setKids(root,
     h('section', { class: 'settings-section' }, h('h2', null, 'Profile'), pf.el),
     appearanceSection(),
     h('section', { class: 'settings-section' },

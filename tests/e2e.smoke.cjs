@@ -252,6 +252,21 @@ function check(cond, msg) {
   await shot('10-curve-dark');
 
   check(errors.length === 0, `no console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
+
+  // Install steps per browser: Chrome on iPhone and Chrome on Android get their own instructions
+  const iosChromeUA = devices['iPhone 13'].userAgent.replace(/Version\/[\d.]+/, 'CriOS/120.0.6099.119');
+  for (const [label, opts, expect] of [
+    ['Chrome on iPhone', { ...devices['iPhone 13'], userAgent: iosChromeUA }, 'In Chrome, tap Share'],
+    ['Chrome on Android', devices['Pixel 7'], 'In Chrome, tap ⋮'],
+  ]) {
+    const c = await browser.newContext({ ...opts, serviceWorkers: 'block' });
+    const p = await c.newPage();
+    await p.goto(url);
+    await p.waitForSelector('#view-onboarding:not([hidden])');
+    const text = await p.textContent('#ob-install');
+    check(text.includes(expect) && (await p.isVisible('#ob-install .home-icon-picker')), `${label}: install steps + icon picker shown`);
+    await c.close();
+  }
   await browser.close();
   server.close();
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');

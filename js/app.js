@@ -3,7 +3,7 @@ import * as db from './db.js';
 import * as store from './store.js';
 import { drinkIcon, lineIcon, UI_ICON_PATHS, HOME_GLYPHS, HOME_GLYPH_PATHS } from './icons.js';
 
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 const SAFETY_TEXT =
   'This is a rough estimate. Food, pace, medications and individual metabolism change real blood alcohol levels. Do not use it to decide whether you are safe to drive.';
 
@@ -1123,32 +1123,55 @@ function startOnboarding() {
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
+const isAndroid = () => /android/i.test(navigator.userAgent);
+// Which browser to give "Add to Home Screen" steps for.
+function browserKind() {
+  const ua = navigator.userAgent;
+  if (isIOS()) {
+    if (/CriOS/i.test(ua)) return 'ios-chrome';
+    if (/FxiOS|EdgiOS|OPiOS|GSA\//i.test(ua)) return 'ios-other';
+    return 'ios-safari';
+  }
+  if (isAndroid()) {
+    return /Chrome\//i.test(ua) && !/SamsungBrowser|EdgA|OPR|Firefox|YaBrowser|wv\)/i.test(ua) ? 'android-chrome' : 'android-other';
+  }
+  return 'desktop';
+}
+
+const INSTALL_STEPS = {
+  'ios-safari': 'In Safari, tap Share (the square with the arrow), then “Add to Home Screen”, and open Drink Log from the new icon.',
+  'ios-chrome': 'In Chrome, tap Share (in the address bar, or ⋯ then Share), then “Add to Home Screen”, and open Drink Log from the new icon. '
+    + 'If you don’t see it, open this page in Safari instead.',
+  'ios-other': 'Tap your browser’s Share button, then “Add to Home Screen”, and open Drink Log from the new icon. '
+    + 'If you don’t see it, open this page in Safari.',
+  'android-chrome': 'In Chrome, tap ⋮ (top right), then “Add to Home screen” and choose Install (on some phones it says “Install app”). '
+    + 'Open Drink Log from the new icon.',
+  'android-other': 'Open your browser’s menu and choose “Add to Home screen” or “Install”. If you don’t see it, open this page in Chrome.',
+};
+
 function renderInstallHint(box, onboarding) {
   if (!box) return;
   box.replaceChildren();
   if (isStandalone()) { box.hidden = true; return; }
-  if (isIOS()) {
-    box.append(
-      h('strong', null, 'Add to Home Screen first. '),
-      'In Safari, tap Share, then “Add to Home Screen”, and open Drink Log from the new icon. ',
-      onboarding ? 'On iPhone the home-screen app keeps its own data, separate from this Safari tab.' : '',
-    );
-    if (onboarding) box.append(homeIconPicker({ compact: true }));
+  const kind = browserKind();
+  const installBtn = state.installPrompt ? h('button', { type: 'button', class: 'btn primary block', onclick: async () => {
+    const p = state.installPrompt;
+    state.installPrompt = null;
+    p.prompt();
+    await p.userChoice.catch(() => {});
+    renderInstallHint(box, onboarding);
+  } }, 'Install app') : null;
+  if (kind === 'desktop') {
+    if (!installBtn) { box.hidden = true; return; }
+    box.append('Install Drink Log as an app on this computer.', onboarding ? homeIconPicker({ compact: true }) : null, installBtn);
     box.hidden = false;
-  } else if (state.installPrompt) {
-    box.append('Install Drink Log for one-tap logging from your home screen.',
-      onboarding ? homeIconPicker({ compact: true }) : null,
-      h('button', { type: 'button', class: 'btn primary block', onclick: async () => {
-        const p = state.installPrompt;
-        state.installPrompt = null;
-        p.prompt();
-        await p.userChoice.catch(() => {});
-        renderInstallHint(box, onboarding);
-      } }, 'Install app'));
-    box.hidden = false;
-  } else {
-    box.hidden = true;
+    return;
   }
+  box.append(h('strong', null, 'Add to Home Screen first. '), INSTALL_STEPS[kind], ' ');
+  if (onboarding && kind.startsWith('ios')) box.append('On iPhone the home-screen app keeps its own data, separate from this browser tab.');
+  if (onboarding) box.append(homeIconPicker({ compact: true }));
+  if (installBtn) box.append(installBtn);
+  box.hidden = false;
 }
 
 // ---------- Appearance ----------
@@ -1209,12 +1232,13 @@ function homeIconNote() {
   if (isIOS()) {
     return [h('strong', null, 'Back up before changing. '),
       'Changing the icon means removing Drink Log from your Home Screen, which deletes your log. '
-      + 'First Export your data below. Then open the site in Safari, pick an icon in Settings there, tap Add to Home Screen, '
-      + 'and Import in the new app. Remove the old icon only after that.'];
+      + 'First Export your data below. Then open the site in Safari or Chrome, pick an icon there, '
+      + 'tap Share, then Add to Home Screen, and Import in the new app. Remove the old icon only after that.'];
   }
   return [h('strong', null, 'Back up before changing. '),
     'Changing the icon means uninstalling Drink Log, which can delete your log. '
-    + 'First Export your data below. Then pick an icon here, uninstall, reinstall from Chrome, and Import if your log is missing.'];
+    + 'First Export your data below. Then long-press the Drink Log icon and tap Uninstall. Open the site in Chrome, '
+    + 'Import your backup if your log is missing, pick an icon, then tap ⋮, “Add to Home screen” and choose Install.'];
 }
 
 // Three small rows (glass, color, style) and one large live preview. Re-renders itself in place.

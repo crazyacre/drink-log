@@ -904,6 +904,9 @@ h1.pager-label { font-size: 1.45rem; letter-spacing: -0.025em; }
 .choice.mini .swatch { width: 24px; height: 24px; }
 .choice .swatch.square { border-radius: 7px; width: 22px; height: 22px; }
 .home-icon-note { grid-column: 1 / -1; margin: 0; }
+.home-icon-note strong { color: var(--text); }
+.note .home-icon-note { color: inherit; }
+.note .home-icon-note strong { color: inherit; }
 .home-icon-picker.compact { margin-top: 12px; }
 .home-icon-picker.compact .home-icon-preview img { width: 72px; height: 72px; }
 .note .home-icon-picker .choice:not([aria-pressed="true"]) { background: var(--surface); }

@@ -3,7 +3,7 @@ import * as db from './db.js';
 import * as store from './store.js';
 import { drinkIcon, lineIcon, UI_ICON_PATHS, HOME_GLYPHS, HOME_GLYPH_PATHS } from './icons.js';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 const SAFETY_TEXT =
   'This is a rough estimate. Food, pace, medications and individual metabolism change real blood alcohol levels. Do not use it to decide whether you are safe to drive.';
 
@@ -1201,14 +1201,20 @@ function applyAppearance() {
 }
 
 function homeIconNote() {
-  if (!isStandalone()) return 'Pick before you add Drink Log to your Home Screen: the icon is set when you add it.';
-  if (isIOS()) {
-    return 'The icon was set when you added Drink Log. To change it: Export your data below, open the site in Safari, '
-      + 'pick an icon in Settings there, tap Add to Home Screen, then Import in the new app. '
-      + 'Delete the old icon only after that: removing it deletes its data.';
+  if (!isStandalone()) {
+    return [h('strong', null, 'Choose carefully. '),
+      'The icon is set when you add Drink Log to your Home Screen. Changing it later means removing the app and adding it again, '
+      + 'which deletes your log unless you Export a backup first.'];
   }
-  return 'The icon was set when you installed Drink Log. To change it: pick one here, Export your data, '
-    + 'uninstall the app, reinstall it from Chrome, and Import if your log is missing.';
+  if (isIOS()) {
+    return [h('strong', null, 'Back up before changing. '),
+      'Changing the icon means removing Drink Log from your Home Screen, which deletes your log. '
+      + 'First Export your data below. Then open the site in Safari, pick an icon in Settings there, tap Add to Home Screen, '
+      + 'and Import in the new app. Remove the old icon only after that.'];
+  }
+  return [h('strong', null, 'Back up before changing. '),
+    'Changing the icon means uninstalling Drink Log, which can delete your log. '
+    + 'First Export your data below. Then pick an icon here, uninstall, reinstall from Chrome, and Import if your log is missing.'];
 }
 
 // Three small rows (glass, color, style) and one large live preview. Re-renders itself in place.
@@ -1245,7 +1251,7 @@ function homeIconPicker({ compact = false } = {}) {
           onclick: () => pick('style', k),
         }, h('span', { class: 'swatch square', style: `background:${HOME_STYLE_INFO[k].sample(cur.color)}`, 'aria-hidden': 'true' }),
         HOME_STYLE_INFO[k].label)))),
-      compact ? null : h('p', { class: 'hint home-icon-note' }, homeIconNote()),
+      h('p', { class: 'hint home-icon-note' }, homeIconNote()),
     );
   };
   draw();

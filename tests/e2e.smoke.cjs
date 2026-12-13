@@ -46,6 +46,7 @@ function check(cond, msg) {
   check(await page.isVisible('#view-onboarding'), 'first run shows onboarding');
   check((await page.textContent('#view-onboarding .safety')).includes('Do not use it to decide'), 'onboarding shows safety wording');
   check(await page.isVisible('#ob-install .home-icon-picker'), 'Safari install note offers the home-screen icon picker');
+  check((await page.textContent('#ob-install .home-icon-note')).includes('deletes your log unless you Export'), 'icon picker warns that changing the icon later loses data without a backup');
   await noHScroll('onboarding');
   await shot('01-onboarding');
 

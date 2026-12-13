@@ -1,6 +1,6 @@
 // Service worker: precache the app shell so it opens offline.
 // Bump VERSION whenever you deploy changed files.
-const VERSION = 'v1.5.0';
+const VERSION = 'v1.5.1';
 const CACHE = `drink-log-${VERSION}`;
 const ASSETS = [
   './',

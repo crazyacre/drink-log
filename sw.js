@@ -1,6 +1,6 @@
 // Service worker: precache the app shell so it opens offline.
 // Bump VERSION whenever you deploy changed files.
-const VERSION = 'v1.5.2';
+const VERSION = 'v1.5.3';
 const CACHE = `drink-log-${VERSION}`;
 const ASSETS = [
   './',
@@ -47,7 +47,9 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(key, { ignoreSearch: true });
-    const network = fetch(req)
+    // Revalidate with the server (not the browser's HTTP cache) so the background refresh is really fresh.
+    const fresh = req.mode === 'navigate' ? new Request('./index.html', { cache: 'no-cache' }) : new Request(req, { cache: 'no-cache' });
+    const network = fetch(fresh)
       .then((res) => {
         if (res.ok && res.type === 'basic') cache.put(key, res.clone());
         return res;

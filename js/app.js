@@ -3,7 +3,7 @@ import * as db from './db.js';
 import * as store from './store.js';
 import { drinkIcon, lineIcon, UI_ICON_PATHS, HOME_GLYPHS, HOME_GLYPH_PATHS } from './icons.js';
 
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.5.3';
 const SAFETY_TEXT =
   'This is a rough estimate. Food, pace, medications and individual metabolism change real blood alcohol levels. Do not use it to decide whether you are safe to drive.';
 
@@ -1629,9 +1629,31 @@ function wire() {
   });
 }
 
+// Updates: check for a new version on open and whenever the app comes back to the foreground
+// (an iPhone home-screen app resumes instead of reloading). When the new version takes over,
+// reload so it shows at once — unless a dialog is open or a field is being edited, then wait
+// until the next time the app comes back to the foreground.
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Service worker registration failed', err));
+  const sw = navigator.serviceWorker;
+  const hadController = !!sw.controller;
+  let reloading = false;
+  let pending = false;
+  const busy = () => !!document.querySelector('dialog[open]')
+    || !!document.activeElement?.matches?.('input, select, textarea');
+  const reload = () => { if (!reloading) { reloading = true; location.reload(); } };
+  sw.addEventListener('controllerchange', () => {
+    if (!hadController) return; // first install: this page is already current
+    if (busy()) pending = true; else reload();
+  });
+  sw.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      if (pending) reload(); else check();
+    });
+    setInterval(check, 60 * 60 * 1000);
+  }).catch((err) => console.warn('Service worker registration failed', err));
 }
 
 async function init() {

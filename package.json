@@ -1,6 +1,6 @@
 {
   "name": "drink-log",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "private": true,
   "description": "Installable web app for logging drinks, with an estimated blood alcohol curve and a drink-free day calendar.",
   "type": "module",

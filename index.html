@@ -12,16 +12,21 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Drink Log">
-  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" id="manifest-link" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="apple-touch-icon" id="apple-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
   <script>
-    // Apply the saved color and font before first paint (no flash of the default theme).
+    // Apply the saved color, font and home-screen icon before first paint (no flash of the default theme).
     try {
       var a = (JSON.parse(localStorage.getItem('drinklog.settings')) || {}).appearance || {};
       if (a.accent && a.accent !== 'blue') document.documentElement.dataset.accent = a.accent;
       if (a.font && a.font !== 'modern') document.documentElement.dataset.font = a.font;
+      // Chosen home-screen icon: Safari reads apple-touch-icon at "Add to Home Screen", Chrome reads the manifest.
+      if (/^[a-z]+-[a-z]+-[a-z]+$/.test(a.homeIcon || '') && a.homeIcon !== 'glass-blue-gradient') {
+        document.getElementById('apple-icon').href = 'icons/home/' + a.homeIcon + '/apple-touch-icon.png';
+        document.getElementById('manifest-link').href = 'icons/home/' + a.homeIcon + '/manifest.json';
+      }
     } catch (e) {}
   </script>
   <script type="module" src="js/app.js"></script>

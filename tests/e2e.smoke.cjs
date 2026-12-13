@@ -45,6 +45,7 @@ function check(cond, msg) {
   await page.waitForSelector('#view-onboarding:not([hidden])');
   check(await page.isVisible('#view-onboarding'), 'first run shows onboarding');
   check((await page.textContent('#view-onboarding .safety')).includes('Do not use it to decide'), 'onboarding shows safety wording');
+  check(await page.isVisible('#ob-install .home-icon-picker'), 'Safari install note offers the home-screen icon picker');
   await noHScroll('onboarding');
   await shot('01-onboarding');
 
@@ -150,6 +151,24 @@ function check(cond, msg) {
   check(await page.evaluate(() => document.documentElement.dataset.accent === 'violet' && document.documentElement.dataset.font === 'rounded'), 'appearance survives reload');
   await page.tap('#tabbar >> text=Settings');
   await page.waitForSelector('#settings-root .settings-section');
+
+  // Home-screen icon: default is the plain glass; picking swaps the icon links before install
+  const links = () => page.evaluate(() => [document.getElementById('apple-icon').getAttribute('href'), document.getElementById('manifest-link').getAttribute('href')]);
+  check((await links())[0] === 'icons/apple-touch-icon.png', 'default home icon uses the root icon files');
+  await page.tap('#settings-root [data-home-glyph="beer"]');
+  await page.tap('#settings-root [data-home-color="rose"]');
+  await page.tap('#settings-root [data-home-style="graphite"]');
+  const chosen = await links();
+  check(chosen[0] === 'icons/home/beer-rose-graphite/apple-touch-icon.png' && chosen[1] === 'icons/home/beer-rose-graphite/manifest.json', `home icon picker swaps icon + manifest (${chosen.join(', ')})`);
+  await page.waitForFunction(() => { const i = document.querySelector('.home-icon-preview img'); return i && i.complete && i.naturalWidth === 180; });
+  check(true, 'home icon preview loads the chosen 180px icon');
+  const variant = await page.evaluate(async () => { const m = await (await fetch('icons/home/beer-rose-graphite/manifest.json')).json(); const u = new URL(m.start_url, location.origin + '/icons/home/beer-rose-graphite/manifest.json'); const ok = await Promise.all(m.icons.map(async (i) => (await fetch(new URL(i.src, location.origin + '/icons/home/beer-rose-graphite/'))).ok)); return { id: m.id, start: u.pathname, ok: ok.every(Boolean) }; });
+  check(variant.id === './' && variant.start === '/' && variant.ok, `variant manifest keeps app id/start and its icons exist (${JSON.stringify(variant)})`);
+  await page.reload();
+  await page.waitForSelector('#view-log:not([hidden])');
+  check((await links())[0] === 'icons/home/beer-rose-graphite/apple-touch-icon.png', 'home icon choice applies before first paint after reload');
+  await page.tap('#tabbar >> text=Settings');
+  await page.waitForSelector('#settings-root .settings-section');
   const before = await page.evaluate(() => new Promise((r) => { const q = indexedDB.open('drink-log'); q.onsuccess = () => { const g = q.result.transaction('drinks').objectStore('drinks').getAll(); g.onsuccess = () => r(g.result.sort((a, b) => a.id.localeCompare(b.id))); }; }));
   const [download] = await Promise.all([page.waitForEvent('download'), page.tap('text=Export JSON')]);
   const exportPath = await download.path();
@@ -168,7 +187,8 @@ function check(cond, msg) {
   check(JSON.stringify(after) === JSON.stringify(before), 'export → delete all → import restores the same log');
   check((await page.$$('#today-list li')).length === 3, 'restored drinks show on the log screen');
   check(await page.evaluate(() => document.documentElement.dataset.accent === 'violet'), 'import restores appearance');
-  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('drinklog.settings')); s.appearance = { accent: 'blue', font: 'modern' }; localStorage.setItem('drinklog.settings', JSON.stringify(s)); });
+  check((await links())[1] === 'icons/home/beer-rose-graphite/manifest.json', 'import restores the home icon choice');
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('drinklog.settings')); s.appearance = { accent: 'blue', font: 'modern', homeIcon: 'glass-blue-gradient' }; localStorage.setItem('drinklog.settings', JSON.stringify(s)); });
 
   // Offline
   await page.evaluate(() => navigator.serviceWorker.ready);

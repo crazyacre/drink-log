@@ -1,9 +1,9 @@
 import * as C from './calc.js';
 import * as db from './db.js';
 import * as store from './store.js';
-import { drinkIcon, lineIcon, UI_ICON_PATHS } from './icons.js';
+import { drinkIcon, lineIcon, UI_ICON_PATHS, HOME_GLYPHS, HOME_GLYPH_PATHS } from './icons.js';
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const SAFETY_TEXT =
   'This is a rough estimate. Food, pace, medications and individual metabolism change real blood alcohol levels. Do not use it to decide whether you are safe to drive.';
 
@@ -1133,9 +1133,11 @@ function renderInstallHint(box, onboarding) {
       'In Safari, tap Share, then “Add to Home Screen”, and open Drink Log from the new icon. ',
       onboarding ? 'On iPhone the home-screen app keeps its own data, separate from this Safari tab.' : '',
     );
+    if (onboarding) box.append(homeIconPicker({ compact: true }));
     box.hidden = false;
   } else if (state.installPrompt) {
     box.append('Install Drink Log for one-tap logging from your home screen.',
+      onboarding ? homeIconPicker({ compact: true }) : null,
       h('button', { type: 'button', class: 'btn primary block', onclick: async () => {
         const p = state.installPrompt;
         state.installPrompt = null;
@@ -1161,6 +1163,33 @@ const FONT_INFO = {
   classic: { label: 'Classic', family: 'ui-serif, "New York", "Iowan Old Style", Georgia, "Noto Serif", serif' },
 };
 
+const HOME_GLYPH_INFO = {
+  glass: 'Glass', beer: 'Beer mug', wine: 'Wine', cocktail: 'Martini', punch: 'Punch',
+};
+const HOME_STYLE_INFO = {
+  gradient: { label: 'Gradient', sample: (c) => ACCENT_INFO[c].swatch },
+  graphite: { label: 'Graphite', sample: () => 'linear-gradient(180deg, #29313d, #12161c)' },
+};
+
+// "glass-blue-gradient" -> { glyph, color, style }; anything unknown falls back to the default.
+function parseHomeIcon(id) {
+  const [glyph, color, style] = String(id || '').split('-');
+  if (HOME_GLYPHS.includes(glyph) && store.HOME_COLORS.includes(color) && store.HOME_STYLES.includes(style)) {
+    return { glyph, color, style, id: `${glyph}-${color}-${style}` };
+  }
+  return parseHomeIcon(store.DEFAULT_HOME_ICON);
+}
+const homeIconSrc = (id) => (id === store.DEFAULT_HOME_ICON ? 'icons/apple-touch-icon.png' : `icons/home/${id}/apple-touch-icon.png`);
+
+// Point the icon Safari saves at "Add to Home Screen", and the manifest Chrome installs from, at the chosen set.
+function applyHomeIcon() {
+  const { id } = parseHomeIcon(state.settings.appearance?.homeIcon);
+  const apple = document.getElementById('apple-icon');
+  const manifest = document.getElementById('manifest-link');
+  if (apple) apple.setAttribute('href', homeIconSrc(id));
+  if (manifest) manifest.setAttribute('href', id === store.DEFAULT_HOME_ICON ? 'manifest.json' : `icons/home/${id}/manifest.json`);
+}
+
 function applyAppearance() {
   const a = state.settings.appearance || store.defaultAppearance();
   const root = document.documentElement;
@@ -1168,6 +1197,59 @@ function applyAppearance() {
   else delete root.dataset.accent;
   if (a.font && a.font !== 'modern' && FONT_INFO[a.font]) root.dataset.font = a.font;
   else delete root.dataset.font;
+  applyHomeIcon();
+}
+
+function homeIconNote() {
+  if (!isStandalone()) return 'Pick before you add Drink Log to your Home Screen: the icon is set when you add it.';
+  if (isIOS()) {
+    return 'The icon was set when you added Drink Log. To change it: Export your data below, open the site in Safari, '
+      + 'pick an icon in Settings there, tap Add to Home Screen, then Import in the new app. '
+      + 'Delete the old icon only after that: removing it deletes its data.';
+  }
+  return 'The icon was set when you installed Drink Log. To change it: pick one here, Export your data, '
+    + 'uninstall the app, reinstall it from Chrome, and Import if your log is missing.';
+}
+
+// Three small rows (glass, color, style) and one large live preview. Re-renders itself in place.
+function homeIconPicker({ compact = false } = {}) {
+  const root = h('div', { class: `home-icon-picker${compact ? ' compact' : ''}` });
+  const draw = () => {
+    const cur = parseHomeIcon(state.settings.appearance?.homeIcon);
+    const pick = (key, value) => {
+      const next = { ...cur, [key]: value };
+      const st = state.settings;
+      st.appearance = { ...store.defaultAppearance(), ...st.appearance, homeIcon: `${next.glyph}-${next.color}-${next.style}` };
+      store.saveSettings(st);
+      applyHomeIcon();
+      draw();
+    };
+    const row = (label, cls, items) => h('div', { class: 'home-icon-row' },
+      h('span', { class: 'home-icon-label' }, label),
+      h('div', { class: `choice-grid ${cls}`, role: 'group', 'aria-label': `Home-screen icon ${label.toLowerCase()}` }, items));
+    setKids(root,
+      h('div', { class: 'home-icon-preview' },
+        h('img', { src: homeIconSrc(cur.id), alt: `Home-screen icon: ${HOME_GLYPH_INFO[cur.glyph]}, ${ACCENT_INFO[cur.color].label}, ${HOME_STYLE_INFO[cur.style].label}`, width: '84', height: '84' }),
+        h('span', { class: 'home-icon-caption' }, 'Drink Log')),
+      h('div', { class: 'home-icon-rows' },
+        row('Glass', 'glyphs', HOME_GLYPHS.map((g) => h('button', {
+          type: 'button', class: 'choice mini', 'aria-pressed': String(cur.glyph === g), 'aria-label': HOME_GLYPH_INFO[g],
+          title: HOME_GLYPH_INFO[g], 'data-home-glyph': g, onclick: () => pick('glyph', g),
+        }, lineIcon(HOME_GLYPH_PATHS[g])))),
+        row('Color', 'colors', store.HOME_COLORS.map((c) => h('button', {
+          type: 'button', class: 'choice mini', 'aria-pressed': String(cur.color === c), 'aria-label': ACCENT_INFO[c].label,
+          title: ACCENT_INFO[c].label, 'data-home-color': c, onclick: () => pick('color', c),
+        }, h('span', { class: 'swatch', style: `background:${ACCENT_INFO[c].swatch}`, 'aria-hidden': 'true' })))),
+        row('Style', 'styles', store.HOME_STYLES.map((k) => h('button', {
+          type: 'button', class: 'choice mini wide', 'aria-pressed': String(cur.style === k), 'data-home-style': k,
+          onclick: () => pick('style', k),
+        }, h('span', { class: 'swatch square', style: `background:${HOME_STYLE_INFO[k].sample(cur.color)}`, 'aria-hidden': 'true' }),
+        HOME_STYLE_INFO[k].label)))),
+      compact ? null : h('p', { class: 'hint home-icon-note' }, homeIconNote()),
+    );
+  };
+  draw();
+  return root;
 }
 
 function appearanceSection() {
@@ -1193,6 +1275,7 @@ function appearanceSection() {
           type: 'button', class: 'choice', 'aria-pressed': String(a.font === k), onclick: () => set('font', k),
         }, h('span', { class: 'sample', style: `font-family:${FONT_INFO[k].family}`, 'aria-hidden': 'true' }, 'Aa'), FONT_INFO[k].label)))),
     h('p', { class: 'hint' }, 'Light and dark mode follow your phone’s setting. Green always means a drink-free day.'),
+    h('div', { class: 'field' }, h('span', null, 'Home-screen icon'), homeIconPicker()),
   );
 }
 

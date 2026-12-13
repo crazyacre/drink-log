@@ -16,11 +16,13 @@ js/icons.js           Minimal line icons for the five drink types (SVG paths, cu
 js/app.js             UI
 sw.js                 Service worker: precaches the app so it opens offline
 manifest.json         PWA manifest (standalone, icons, theme color)
-icons/                icon.svg source + rendered PNGs (192, 512, maskable 512, apple-touch 180)
+icons/                default app icon (plain glass, blue gradient): icon.svg + PNGs (192, 512, maskable 512, apple-touch 180)
+icons/home/<glass>-<color>-<style>/  30 home-screen icon sets, each with its 4 PNGs and its own manifest.json
 fonts/                Nunito (rounded font fallback for non-Apple devices) + its OFL license
 tests/calc.test.js    Unit tests for js/calc.js (node --test)
 tests/e2e.smoke.cjs   Browser check of the acceptance list (Playwright, iPhone emulation)
-tools/render-icons.cjs  Re-renders the PNG icons from icons/icon.svg
+tools/render-icons.cjs  Renders the default icons and all 30 home-screen sets from the glyphs in js/icons.js
+                        (node tools/render-icons.cjs, needs Playwright)
 ```
 
 There is no build step and there are no dependencies at runtime.
@@ -86,6 +88,7 @@ Volumes are always stored in mL and weights and heights in kg and cm; the units 
 - **Today's count** on the Log screen uses the same 4:00 am boundary as the calendar.
 - **Curve:** the solid line is the estimate so far and the dashed line is the projection. Dots on the baseline mark drinks. Touch and drag for time and value.
 - **Appearance (Settings):** three colors (Blue, Violet, Rose) and three fonts (Modern = system font; Rounded = SF Pro Rounded on Apple devices, bundled Nunito elsewhere; Classic = serif headings and numbers). The color drives buttons, the curve and the calendar's drinking-day shades. Green and teal are not offered because green means a drink-free day. Light and dark follow the phone. The choice is stored in Settings, so it is included in exports, and an inline script in `index.html` applies it before first paint.
+- **Home-screen icon (Settings → Appearance, and the “Add to Home Screen first” note):** pick a glass (Glass, Beer mug, Wine, Martini, Punch), a color (Blue, Violet, Rose) and a style (Gradient = white glass on color; Graphite = colored glass on charcoal), with a live preview. The choice swaps `<link rel="apple-touch-icon">` (Safari reads it at Add to Home Screen) and `<link rel="manifest">` to `icons/home/<id>/manifest.json` (Chrome reads it at install). Every variant manifest keeps `id: "./"` and points `start_url`/`scope` back at the app root, so it is the same app whichever icon you pick. The icon is fixed once installed: to change it, export, pick again in the browser, re-add to the Home Screen and import (on iPhone, removing the old icon deletes its data, so export first). Variant images are not precached; only the ones you preview are fetched.
 - **Punch (batch calculator):** the sixth Log button. Build a batch by spinning a dial of common punch ingredients (spirits first, then wine, beer and cider, then 0% mixers), entering each amount in oz, cups, 750 mL bottles, mL or L, and its strength as ABV or US proof (proof = 2 × ABV). The app shows the punch's ABV, batch size, total standard drinks, standard drinks per 8 oz / 250 mL cup and roughly how many cups it makes (`mixStrength()` in `calc.js`, volumes treated as additive). Saved punches live in `settings.punches` (so they are exported) and appear under Punch: tap one, then a cup size, and the cup is logged as type `punch` with the punch's ABV and its name as the note. Ice melt is not modelled; add it as "Water / ice" if you want it counted.
 - **Profile validation:** age 15–120, weight 25–350 kg, height 100–250 cm.
 

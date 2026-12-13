@@ -6,10 +6,8 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
-  <!-- Line-style glass on the app's 24px icon grid; stroke matches the in-app icons -->
-  <g id="glyph" transform="translate(58 58) scale(16.5)" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(58 58) scale(16.5)" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M5.5 4h13l-1.4 14.2a2 2 0 0 1-2 1.8h-6.2a2 2 0 0 1-2-1.8z"/>
     <path d="M6.4 9.25h11.2"/>
-    <path d="M9.6 14.1l1.85 1.85 3.45-3.6"/>
   </g>
 </svg>

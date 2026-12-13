@@ -37,8 +37,11 @@ export function defaultAbv() {
 
 export const ACCENTS = ['blue', 'violet', 'rose'];
 export const FONTS = ['modern', 'rounded', 'classic'];
+export const HOME_COLORS = ['blue', 'violet', 'rose'];
+export const HOME_STYLES = ['gradient', 'graphite'];
+export const DEFAULT_HOME_ICON = 'glass-blue-gradient';
 export function defaultAppearance() {
-  return { accent: 'blue', font: 'modern' };
+  return { accent: 'blue', font: 'modern', homeIcon: DEFAULT_HOME_ICON };
 }
 
 export function defaultSettings() {

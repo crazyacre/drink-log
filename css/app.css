@@ -871,6 +871,43 @@ h1.pager-label { font-size: 1.45rem; letter-spacing: -0.025em; }
 }
 .choice .sample { font-size: 1.35rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
 
+/* Home-screen icon picker: live preview + three small rows */
+.home-icon-picker {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px 16px;
+  align-items: start;
+  text-align: left;
+}
+.home-icon-preview {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding-top: 2px;
+}
+.home-icon-preview img {
+  width: 84px; height: 84px;
+  border-radius: 22.5%;
+  display: block;
+  background: var(--surface-2);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 6px 16px rgba(10, 30, 60, 0.18);
+}
+.home-icon-caption { font-size: 0.75rem; color: var(--text-2); font-weight: 500; }
+.home-icon-rows { display: grid; gap: 10px; min-width: 0; }
+.home-icon-row { display: grid; gap: 4px; }
+.home-icon-label { font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
+.home-icon-row .choice-grid { gap: 6px; }
+.home-icon-row .choice-grid.glyphs { grid-template-columns: repeat(5, 1fr); }
+.home-icon-row .choice-grid.colors { grid-template-columns: repeat(3, 1fr); }
+.home-icon-row .choice-grid.styles { grid-template-columns: repeat(2, 1fr); }
+.choice.mini { min-height: 48px; padding: 6px 2px; }
+.choice.mini.wide { flex-direction: row; gap: 8px; font-size: 0.85rem; }
+.choice.mini .drink-svg { width: 26px; height: 26px; }
+.choice.mini .swatch { width: 24px; height: 24px; }
+.choice .swatch.square { border-radius: 7px; width: 22px; height: 22px; }
+.home-icon-note { grid-column: 1 / -1; margin: 0; }
+.home-icon-picker.compact { margin-top: 12px; }
+.home-icon-picker.compact .home-icon-preview img { width: 72px; height: 72px; }
+.note .home-icon-picker .choice:not([aria-pressed="true"]) { background: var(--surface); }
+
 /* ============================================================
    Punch: dial, saved list, builder
    ============================================================ */
@@ -986,3 +1023,9 @@ h1.pager-label { font-size: 1.45rem; letter-spacing: -0.025em; }
 .unit-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .unit-chips .chip { padding: 0 4px; min-width: 0; }
 .unit-hint { margin: 6px 2px 0; font-size: 0.8rem; }
+
+/* Dark mode: give the graphite swatch and icon preview a faint edge so they don't melt into the card */
+@media (prefers-color-scheme: dark) {
+  .choice .swatch.square,
+  .home-icon-preview img { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.1), 0 6px 16px rgba(0, 0, 0, 0.35); }
+}

@@ -45,6 +45,17 @@ export const DRINK_ICON_PATHS = {
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
+// Home-screen icon glyphs (app icon picker). Same drawings as the drink icons,
+// plus a plain glass with a fill line as the default.
+export const HOME_GLYPHS = ['glass', 'beer', 'wine', 'cocktail', 'punch'];
+export const HOME_GLYPH_PATHS = {
+  glass: ['M5.5 4h13l-1.4 14.2a2 2 0 0 1-2 1.8h-6.2a2 2 0 0 1-2-1.8z', 'M6.4 9.25h11.2'],
+  beer: DRINK_ICON_PATHS.beer,
+  wine: DRINK_ICON_PATHS.wine,
+  cocktail: DRINK_ICON_PATHS.cocktail,
+  punch: DRINK_ICON_PATHS.punch,
+};
+
 export const UI_ICON_PATHS = {
   edit: ['M4.5 19.5l1-4.2L16 4.8a1.9 1.9 0 0 1 2.7 0l.5.5a1.9 1.9 0 0 1 0 2.7L8.7 18.5z', 'M14.5 6.3l3.2 3.2'],
 };

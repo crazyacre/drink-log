@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Drink Log</title>
+  <meta name="description" content="Log drinks in a few taps, see an estimated blood alcohol curve and a calendar of drink-free days. Your data stays on your device.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1118" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Drink Log">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main id="main">
+    <!-- First run -->
+    <section id="view-onboarding" class="view" hidden aria-labelledby="ob-title">
+      <h1 id="ob-title">Welcome to Drink Log</h1>
+      <p class="lead">Log a drink in three taps. Your log stays on this device: no account, no server.</p>
+      <p class="safety" data-safety></p>
+      <div id="ob-install" class="note" hidden></div>
+      <h2>About you</h2>
+      <p class="hint">Used to estimate blood alcohol. You can change this later in Settings.</p>
+      <form id="ob-form" novalidate>
+        <div id="ob-profile"></div>
+        <p id="ob-error" class="error" role="alert" hidden></p>
+        <button type="submit" class="btn primary block">Start logging</button>
+      </form>
+      <p class="hint">Restoring a backup?
+        <button type="button" class="link-btn" id="ob-import">Import a JSON export</button>
+        <input type="file" id="ob-file" accept="application/json,.json" hidden>
+      </p>
+    </section>
+
+    <!-- Log (home) -->
+    <section id="view-log" class="view" hidden aria-label="Log a drink">
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Today</div>
+          <div class="stat-value"><span id="today-std">0.0</span> <span class="unit">std drinks</span></div>
+          <div class="stat-note" id="today-count">No drinks yet</div>
+        </div>
+        <button class="stat stat-link" id="bac-stat" type="button" aria-label="Open blood alcohol curve">
+          <div class="stat-label">Est. BAC</div>
+          <div class="stat-value" id="now-bac">0.000</div>
+          <div class="stat-note" id="now-bac-note"></div>
+        </button>
+      </div>
+
+      <h2 class="section-title">Log a drink</h2>
+      <div class="type-grid" id="type-grid">
+        <button type="button" class="type-btn" data-type="beer"><span class="type-icon" aria-hidden="true">🍺</span>Beer</button>
+        <button type="button" class="type-btn" data-type="wine"><span class="type-icon" aria-hidden="true">🍷</span>Wine</button>
+        <button type="button" class="type-btn" data-type="spirits"><span class="type-icon" aria-hidden="true">🥃</span>Spirits</button>
+        <button type="button" class="type-btn" data-type="cocktail"><span class="type-icon" aria-hidden="true">🍸</span>Cocktail</button>
+        <button type="button" class="type-btn wide" data-type="other"><span class="type-icon" aria-hidden="true">🍶</span>Other</button>
+      </div>
+
+      <h2 class="section-title">Today's drinks</h2>
+      <ul class="entry-list" id="today-list"></ul>
+      <p class="hint" id="today-empty">Nothing logged since 4:00 am.</p>
+    </section>
+
+    <!-- Curve -->
+    <section id="view-curve" class="view" hidden aria-labelledby="curve-title">
+      <h1 id="curve-title">Estimated BAC</h1>
+      <div class="pager">
+        <button type="button" class="icon-btn" id="sess-prev" aria-label="Earlier session">‹</button>
+        <div class="pager-label" id="sess-label"></div>
+        <button type="button" class="icon-btn" id="sess-next" aria-label="Later session">›</button>
+      </div>
+      <div class="curve-stats" id="curve-stats"></div>
+      <div class="chart-wrap" id="chart"></div>
+      <p class="hint" id="curve-legend">Solid line: estimate so far. Dashed line: projection. Dots on the baseline: drinks.</p>
+      <p class="safety" data-safety></p>
+    </section>
+
+    <!-- Calendar -->
+    <section id="view-calendar" class="view" hidden aria-labelledby="cal-title">
+      <div class="pager">
+        <button type="button" class="icon-btn" id="cal-prev" aria-label="Previous month">‹</button>
+        <h1 class="pager-label" id="cal-title"></h1>
+        <button type="button" class="icon-btn" id="cal-next" aria-label="Next month">›</button>
+      </div>
+      <div class="cal-weekdays" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-legend" id="cal-legend"></div>
+      <div class="cal-summary" id="cal-summary"></div>
+      <p class="hint">Days run 4:00 am to 4:00 am, so late-night drinks count toward the evening they belong to. Tap a day to see or edit it.</p>
+    </section>
+
+    <!-- Settings -->
+    <section id="view-settings" class="view" hidden aria-labelledby="set-title">
+      <h1 id="set-title">Settings</h1>
+      <div id="settings-root"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar" hidden aria-label="Main">
+    <button type="button" data-view="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Log</button>
+    <button type="button" data-view="curve"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M4 17c3-9 6-12 8-12s4 5 8 12"/></svg>Curve</button>
+    <button type="button" data-view="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</button>
+    <button type="button" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Settings</button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-msg"></span>
+    <button type="button" id="toast-undo">Undo</button>
+  </div>
+
+  <!-- Amount picker (opened from a type button) -->
+  <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
+    <div class="dialog-body" id="sheet-body"></div>
+  </dialog>
+
+  <!-- Add / edit one drink -->
+  <dialog id="edit-dialog" class="card-dialog" aria-labelledby="edit-title">
+    <form class="dialog-body" id="edit-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="edit-title">Edit drink</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">×</button>
+      </div>
+      <label class="field"><span>Type</span>
+        <select id="edit-type" name="type">
+          <option value="beer">Beer</option>
+          <option value="wine">Wine</option>
+          <option value="spirits">Spirits</option>
+          <option value="cocktail">Cocktail</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <label class="field"><span>Time</span><input type="datetime-local" id="edit-time" required></label>
+      <div class="field-row">
+        <label class="field"><span>Amount (<span id="edit-unit">oz</span>)</span><input type="number" id="edit-volume" inputmode="decimal" min="0" step="any" required></label>
+        <label class="field"><span>ABV (%)</span><input type="number" id="edit-abv" inputmode="decimal" min="0" max="100" step="any" required></label>
+      </div>
+      <label class="field"><span>Note (optional)</span><input type="text" id="edit-note" maxlength="200" autocomplete="off"></label>
+      <p class="hint" id="edit-std"></p>
+      <p class="error" id="edit-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger" id="edit-delete">Delete</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- One calendar day -->
+  <dialog id="day-dialog" class="card-dialog" aria-labelledby="day-title">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <h2 id="day-title"></h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">×</button>
+      </div>
+      <p class="hint" id="day-sub"></p>
+      <ul class="entry-list" id="day-list"></ul>
+      <button type="button" class="btn secondary block" id="day-add">Add a drink to this day</button>
+    </div>
+  </dialog>
+</body>
+</html>

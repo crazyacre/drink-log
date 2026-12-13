@@ -2,7 +2,7 @@ import * as C from './calc.js';
 import * as db from './db.js';
 import * as store from './store.js';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const SAFETY_TEXT =
   'This is a rough estimate. Food, pace, medications and individual metabolism change real blood alcohol levels. Do not use it to decide whether you are safe to drive.';
 
@@ -551,6 +551,11 @@ function drawChart(wrap, sess, now) {
   const y = (b) => m.t + ph - (b / yMax) * ph;
 
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Estimated BAC curve, peak ${fmtBAC(sess.peak)} at ${fmtTime(sess.peakTime)}` });
+  const grad = s('linearGradient', { id: 'bac-fill', x1: 0, y1: 0, x2: 0, y2: 1 });
+  grad.append(s('stop', { class: 'fill-top', offset: '0%' }), s('stop', { class: 'fill-bottom', offset: '100%' }));
+  const defs = s('defs');
+  defs.append(grad);
+  svg.append(defs);
 
   // Grid + y labels
   for (let v = 0; v <= yMax + 1e-9; v += yStep) {
